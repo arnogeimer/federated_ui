@@ -10,8 +10,7 @@ import {
 import { geoInterpolate } from "d3-geo";
 import { useStore, type ClientAnim } from "./store";
 
-const GEO_URL =
-  "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
+const GEO_URL = "/countries-110m.json";
 
 type Phase = "download" | "compute" | "upload" | "done";
 
