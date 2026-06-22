@@ -1,0 +1,147 @@
+# SQLite file used by every writer and read by the dashboard backend.
+# Relative paths resolve next to this config file.
+db_path = "fl.db"
+
+# Client-selection algorithm. `num_select` is ignored for "all".
+#   all              all clients train every round (baseline upper bound on cost)
+#   random           uniform random K clients
+#   random_variable  uniform random K in [4, 12], then K random clients (num_select ignored)
+#   fastest          K with lowest expected round delay (latency-greedy)
+#   slowest          K with highest expected round delay (worst-case demo)
+#   round_robin      cycle through clients K at a time
+#   power_of_choice  sample 2K candidates, pick K with highest loss
+#   tifl             tier-based, fairness-aware (Chai et al. 2020)
+#   oort             utility-scored, epsilon-greedy (Lai et al. 2021)
+scheduler = "tifl"
+num_select = 8
+
+[server]
+city = "Frankfurt"
+
+[client_0]
+city = "Irbil"
+hardware = "GeForce GTX 1050 Ti Laptop"
+
+[client_1]
+city = "Bursa"
+hardware = "GeForce GTX 1050 Ti Laptop"
+
+[client_2]
+city = "København"
+hardware = "GeForce RTX 2070 Max-Q"
+
+[client_3]
+city = "Puerto la Cruz"
+hardware = "Tesla V100 SXM2 32Gb"
+
+[client_4]
+city = "Bandjarmasin"
+hardware = "GeForce RTX 2080 Ti"
+
+[client_5]
+city = "Beirut"
+hardware = "Tesla V100 SXM2 32Gb"
+
+[client_6]
+city = "Tbilisi"
+hardware = "GeForce GTX 1050 Ti Laptop"
+
+[client_7]
+city = "Mumbai"
+hardware = "GeForce RTX 2080 Ti"
+
+[client_8]
+city = "Berlin"
+hardware = "GeForce RTX 2070 SUPER"
+
+[client_9]
+city = "Kawasaki"
+hardware = "GeForce RTX 2070 Max-Q"
+
+[client_10]
+city = "Nürnberg"
+hardware = "GeForce RTX 2080 Ti"
+
+[client_11]
+city = "Bangkok"
+hardware = "GeForce GTX 1050 Ti Laptop"
+
+[client_12]
+city = "Miami"
+hardware = "Tesla V100 SXM2 32Gb"
+
+[client_13]
+city = "Djibouti"
+hardware = "GeForce GTX 1050 Ti Laptop"
+
+[client_14]
+city = "Auckland"
+hardware = "GeForce RTX 2070 SUPER"
+
+[client_15]
+city = "Bengaluru"
+hardware = "GeForce GTX 1050 Ti Laptop"
+
+[client_16]
+city = "Los Angeles"
+hardware = "GeForce RTX 2080 Ti"
+
+[client_17]
+city = "Lima"
+hardware = "Tesla V100 SXM2 32Gb"
+
+[client_18]
+city = "Basel"
+hardware = "GeForce GTX 1050 Ti Laptop"
+
+[client_19]
+city = "Dublin"
+hardware = "GeForce GTX 1050 Ti Laptop"
+
+[client_20]
+city = "Benoni"
+hardware = "GeForce RTX 2080 Ti"
+
+[client_21]
+city = "Nairobi"
+hardware = "GeForce RTX 2070 SUPER"
+
+[client_22]
+city = "Lisbon"
+hardware = "Tesla V100 SXM2 32Gb"
+
+[client_23]
+city = "Barcelona"
+hardware = "GeForce GTX 1050 Ti Laptop"
+
+[client_24]
+city = "Tel Aviv"
+hardware = "Tesla V100 SXM2 32Gb"
+
+[client_25]
+city = "New York"
+hardware = "GeForce GTX 1050 Ti Laptop"
+
+[client_26]
+city = "Bremen"
+hardware = "Tesla V100 SXM2 32Gb"
+
+[client_27]
+city = "Dortmund"
+hardware = "GeForce GTX 1050 Ti Laptop"
+
+[client_28]
+city = "Port-of-Spain"
+hardware = "GeForce RTX 2080 Ti"
+
+[client_29]
+city = "Pittsburgh"
+hardware = "GeForce RTX 2070 Max-Q"
+
+[client_30]
+city = "Atlanta"
+hardware = "GeForce GTX 1050 Ti Laptop"
+
+[client_31]
+city = "Tokyo"
+hardware = "GeForce RTX 2070 Max-Q"

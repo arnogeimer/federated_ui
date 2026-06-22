@@ -1,0 +1,29 @@
+[project]
+name = "fl-dashboard"
+version = "0.1.0"
+description = "Federated learning dashboard (Flower CIFAR-10 demo + dashboard)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "flwr>=1.29.0",
+    "flwr-datasets[vision]>=0.6.0",
+    "timm>=1.0.27",
+    "torch>=2.12.0",
+    "torchvision>=0.27.0",
+]
+
+[project.optional-dependencies]
+# Only `build_city_latency_databases.py` needs these — the federation and
+# dashboard don't import them.
+build = [
+    "pandas>=3.0.3",
+    "geopandas>=1.1.3",
+    "pyarrow>=24.0.0",
+    "shapely>=2.1.2",
+    "geodatasets>=2026.5.1",
+    "requests>=2.34.2",
+    "lxml>=6.1.1",
+]
+
+[tool.uv]
+package = false
