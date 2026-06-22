@@ -1,26 +1,28 @@
 # FL Dashboard
 
-Conference-demo dashboard for federated learning: a 3D globe with clickable
-client nodes and animated arcs streaming gradient updates back to the
-aggregator, plus live global-model metrics.
+Live visualisation of a Flower federated-learning simulation.
 
 ```
-backend/   FastAPI websocket + FL training simulator
-frontend/  Vite + React + Globe.gl
+flower/        Flower CIFAR-10 simulation + SQLite writer
+frontend/     React + Vite dashboard (reads from /runs, renders map)
+runs/         Archived per-scheduler runs (one .db per scheduler)
+out/          The network mesh: Ookla city DB + RIPE Atlas ping mesh (built by
+              build_city_latency_databases.py)
+federation.toml   server + client cities, hardware tags, scheduler choice
 ```
 
 ## Run
 
-Two terminals.
-
-**Backend** (Python ≥ 3.12, [uv](https://docs.astral.sh/uv/)):
+**1. Federation** (Python ≥ 3.12, [uv](https://docs.astral.sh/uv/)):
 
 ```bash
 uv sync
-uv run uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
+uv run python run_all.py
 ```
 
-**Frontend** (Node ≥ 20):
+Runs the simulation once per scheduler and writes one `.db` per run into `runs/`.
+
+**2. Dashboard** (Node ≥ 18):
 
 ```bash
 cd frontend
@@ -28,100 +30,48 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:5173.
+Open <http://127.0.0.1:5173>. Joins the topology (`federation.toml` + `out/`) with the recorded runs in `runs/` and renders them.
 
-## Federation config
+## Schedulers
 
-`federation.toml` at the root is the single source of truth for federation
-topology: the server's location, every client's location + datapoint count +
-hardware reference, and the catalog of hardware profiles. The simulator,
-`populate_db.py`, and the real Flower run all read it.
 
-Hardware profiles drive **simulated compute** — each client's per-phase
-timings are derived as:
+| name | summary |
+|---|---|
+| `all` | all clients train every round (baseline upper bound on cost) |
+| `random` | uniform random K clients |
+| `random_variable` | uniform random K in [4, 12], then K random clients |
+| `fastest` | K with lowest expected round delay (latency-greedy) |
+| `slowest` | K with highest expected round delay (worst-case demo) |
+| `round_robin` | sliding window of K, advanced by K each round |
+| `power_of_choice` | sample 2K candidates, pick K with highest loss |
+| `tifl` | tier-based, fairness-aware (Chai et al. 2020) |
+| `oort` | utility-scored, epsilon-greedy (Lai et al. 2021) |
 
-- `download_ms` / `upload_ms` ← `model_size_mb` and `network_mbps`
-- `preprocess_ms` ← linear in `samples`
-- `train_ms` ← `samples` × `train_ms_per_1k_samples`
+## Building the city + ping databases
 
-In `flower` mode, real training runs (capped to a few batches so it's fast),
-then the client sleeps to pad up to the simulated target. Slow profiles look
-slow on the dashboard even though everything is on one machine.
-
-## Data sources
-
-The backend reads from one of two sources, picked by `FL_SOURCE`:
-
-- `FL_SOURCE=simulator` (default) — in-process simulator, no DB.
-- `FL_SOURCE=db` — polls `fl.db` (SQLite) for new rows; this is the mode you
-  use when Flower is writing.
-
-### DB mode (toy simulator writer)
+The CSVs in `out/` were produced by:
 
 ```bash
-# 1. populate the DB with simulated data (stand-in for Flower):
-uv run python -m backend.populate_db
-
-# 2. in another terminal, run the backend in DB mode:
-FL_SOURCE=db uv run uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
+uv sync --extra build
+uv run --extra build python build_city_latency_databases.py
 ```
 
-### DB mode (real Flower + CIFAR-10)
+Defaults: Ookla 2024 Q4 fixed broadband, 25 km city radius, ≥100 tests per
+city, RIPE Atlas anchor mesh with RTT ≤ 2 s. See
+`build_city_latency_databases.py --help` for knobs.
 
-Heavier — installs PyTorch + Flower + Ray (~2 GB):
+## Schema (`flower/db.py`)
 
-```bash
-uv sync --extra flower
+One table, `rounds`, primary-keyed on `(round_id, entity_id)` where
+`entity_id` is `"server"` or a client id like `"client_0"`:
 
-# terminal 1: real federation writes to fl.db
-uv run --extra flower python -m flower.sim
+| column | written by |
+|---|---|
+| `download_ms`, `upload_ms`, `compute_ms` | client (modelled transfer + dummy compute) |
+| `accuracy`, `loss` | server (centralised eval on CIFAR-10 test split) and client (local val) |
+| `samples` | client (`len(train_dl.dataset)`) |
+| `written_at` | every write |
 
-# terminal 2: backend in DB mode
-FL_SOURCE=db uv run uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
-```
+WAL mode lets the dashboard read consistent snapshots while the federation
+keeps appending — the only synchronisation between producer and consumer.
 
-First run downloads CIFAR-10 (~170 MB) via `flwr-datasets`. Defaults are
-10 clients × 40% participation × 20 rounds on CPU; tweak in
-`flower/sim.py`.
-
-### Schema (`backend/db.py`)
-
-- `clients` — id, city, lat/lon, samples, hardware (JSON: gpu/ram/arch)
-- `rounds` — round_id, started_at, ended_at, accuracy, loss
-- `round_participants` — per (round, client) totals: phase timings, local_acc, grad_norm
-- `phase_events` — per-phase boundaries for live animation
-
-### Wiring your own Flower strategy
-
-Integration is one DB call per client per round; the dashboard derives the
-rest.
-
-```python
-# client.fit():
-db.write_participant(conn, round_id, client_id, timings, local_acc, grad_norm)
-```
-
-Server-side is plain FedAvg with `on_fit_config_fn=lambda r: {"server_round": r}`
-so the client knows what round it's writing. No custom strategy.
-
-The backend (`backend/db_source.py`) polls `round_participants` and
-synthesizes everything the frontend needs:
-
-- `round_start` — emitted when the first row for a new `round_id` lands.
-- `client_phase` × 4 — replayed from the row's `download_ms` /
-  `preprocess_ms` / `train_ms` / `upload_ms`, with `asyncio.sleep` between
-  them so the per-phase animation looks live.
-- `client_update` — after the replay finishes.
-- `round_end` — when round R+1's first row lands, R is closed; global
-  accuracy = unweighted mean of R's participants' `local_acc`.
-
-Global accuracy + loss come from a server-side `evaluate_fn` passed to
-FedAvg. It evaluates the aggregated model on the CIFAR-10 test split and
-makes one `db.write_round(conn, round_id, acc, loss)` call per round — the
-backend reads `rounds` and emits `round_end` from there.
-
-Phase durations come from `federation.phase_durations_ms` — a placeholder
-that you'll later swap for a DB-backed lookup of measured up/down/ping.
-
-The websocket protocol is unchanged — `db_source.py` translates rows back into
-`round_start` / `client_phase` / `client_update` / `round_end` events.

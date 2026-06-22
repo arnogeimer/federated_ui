@@ -20,3 +20,9 @@ fl.db
 fl.db-shm
 fl.db-wal
 
+# Local-only
+paper/
+.idea/
+.vscode/
+.DS_Store
+

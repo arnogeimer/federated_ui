@@ -12,7 +12,7 @@ db_path = "fl.db"
 #   power_of_choice  sample 2K candidates, pick K with highest loss
 #   tifl             tier-based, fairness-aware (Chai et al. 2020)
 #   oort             utility-scored, epsilon-greedy (Lai et al. 2021)
-scheduler = "tifl"
+scheduler = "random_variable"
 num_select = 8
 
 [server]

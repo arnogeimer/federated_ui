@@ -15,6 +15,7 @@ from flower import db, sim
 SCHEDULERS = [
     "all",
     "random",
+    "random_variable",
     "fastest",
     "slowest",
     "round_robin",
